@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+from contextlib import contextmanager
 from datetime import datetime, timezone
+import fcntl
 import os
 from pathlib import Path
 import signal
@@ -297,6 +299,21 @@ def _record(root: Path, status: dict) -> dict:
     return status
 
 
+@contextmanager
+def _runtime_setup_lock(root: Path):
+    """Share one lock across the app and install hook for this plugin directory."""
+    lock_path = status_path(root).with_name("setup.lock")
+    lock_path.parent.mkdir(parents=True, exist_ok=True)
+    descriptor = os.open(
+        lock_path, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)
+    try:
+        fcntl.flock(descriptor, fcntl.LOCK_EX)
+        yield
+    finally:
+        # Keep the file so waiting and new callers always lock the same inode.
+        os.close(descriptor)
+
+
 def ensure_scanner_runtime(
     root: Path,
     settings: Mapping,
@@ -323,12 +340,17 @@ def ensure_scanner_runtime(
             else:
                 install_scanner_venv(root)
     try:
-        check()
-    except Exception as first:  # noqa: BLE001 - any unusable runtime is installed once
-        try:
-            install()
-            check()
-        except Exception as error:  # noqa: BLE001 - reported, never raised
-            return _record(root, _status(STATE_ERROR, profile, error, first))
-        return _record(root, _status(STATE_INSTALLED, profile, previous_error=first))
-    return _record(root, _status(STATE_READY, profile))
+        with _runtime_setup_lock(root):
+            try:
+                check()
+            except Exception as first:  # noqa: BLE001 - any unusable runtime is installed once
+                try:
+                    install()
+                    check()
+                except Exception as error:  # noqa: BLE001 - reported, never raised
+                    return _record(root, _status(STATE_ERROR, profile, error, first))
+                return _record(root, _status(STATE_INSTALLED, profile, previous_error=first))
+            return _record(root, _status(STATE_READY, profile))
+    except OSError as error:
+        return _record(root, _status(
+            STATE_ERROR, profile, f"Cannot lock scanner runtime setup: {error}"))

@@ -1,5 +1,6 @@
 import json
 import os
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import shutil
 import signal
@@ -45,6 +46,54 @@ class FeatureFlagTests(unittest.TestCase):
 
 
 class EnsureRuntimeTests(unittest.TestCase):
+    def test_overlapping_setup_rechecks_after_the_first_install(self):
+        installing = threading.Event()
+        second_started = threading.Event()
+        second_checked = threading.Event()
+        finish_install = threading.Event()
+        installed = threading.Event()
+        installs = []
+
+        def check():
+            if not installed.is_set():
+                raise ScanSetupError('Scanner Python is missing')
+
+        def install():
+            installs.append(threading.current_thread().name)
+            installing.set()
+            if not finish_install.wait(5):
+                raise TimeoutError('The test did not release the installer')
+            installed.set()
+
+        def ensure(root, check_runtime):
+            return runtime_install.ensure_scanner_runtime(
+                root, ENABLED, flatpak=False, check=check_runtime, install=install)
+
+        def ensure_again(root):
+            def check_again():
+                second_checked.set()
+                check()
+
+            second_started.set()
+            return ensure(root, check_again)
+
+        with tempfile.TemporaryDirectory() as directory, ThreadPoolExecutor(2) as pool:
+            root = Path(directory)
+            first = pool.submit(ensure, root, check)
+            try:
+                self.assertTrue(installing.wait(5))
+                second = pool.submit(ensure_again, root)
+                self.assertTrue(second_started.wait(5))
+                overlapped = second_checked.wait(.5)
+            finally:
+                finish_install.set()
+
+            self.assertEqual(first.result(5)['state'], runtime_install.STATE_INSTALLED)
+            self.assertEqual(second.result(5)['state'], runtime_install.STATE_READY)
+
+        self.assertFalse(overlapped)
+        self.assertEqual(len(installs), 1)
+
     def test_ensure_reports_ready_without_installing_a_valid_runtime(self):
         calls = []
         with tempfile.TemporaryDirectory() as directory:
