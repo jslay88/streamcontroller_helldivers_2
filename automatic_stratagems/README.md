@@ -270,9 +270,9 @@ Process ownership:
 Switching the feature on prepares the scanner runtime in the background.
 Nothing is installed while the feature is off.
 
-- **Flatpak:** downloads and verifies the locked OCR payload, and validates
-  the sandbox-provided NumPy 2.2.3, OpenCV 4.11.0, Pillow 11.1.0, and evdev
-  1.9.1 rather than copying a host Python environment
+- **Flatpak:** downloads and verifies the locked OCR payload and checks the
+  Python packages supplied by StreamController against the
+  [GNOME 50 x86_64 / CPython 3.13 runtime profile](runtime_profiles/gnome-50-x86_64-cpython-313.json)
 - **Native:** builds `automatic_stratagems/.venv` with StreamController's own
   interpreter and installs the pinned `automatic_stratagems/requirements.txt`
   into it. This environment belongs to the feature and is rebuilt whenever it
@@ -294,6 +294,9 @@ When preparation runs:
   for another scan. That preparation holds the shared input lock until it
   finishes, so no scan can start meanwhile
 - never at plugin startup
+
+Setup requests for the same plugin directory run one at a time. A waiting
+request checks the runtime after the current setup finishes.
 
 Preparation cannot be cancelled, a native pip install can take up to 30
 minutes, and shutdown does not wait for it.
