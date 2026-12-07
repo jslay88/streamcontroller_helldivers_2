@@ -124,6 +124,16 @@ STRATAGEM_MAPPINGS = {
         "svg": "Upload Data",
         "name": "Tactical Video Camera",
     },
+    "PortableCommsRelay": {
+        "wiki": "Portable Comms Relay",
+        "svg": "Cargo Container",
+        "name": "Portable Comms Relay",
+    },
+    "E711ExtractionDrill": {
+        "wiki": "Activate E-711 Extraction Drill",
+        "svg": "Prospecting Drill",
+        "name": "E-711 Extraction Drill",
+    },
     # =========================================================================
     # PATRIOTIC ADMINISTRATION CENTER (WEAPONS)
     # =========================================================================
@@ -262,6 +272,11 @@ STRATAGEM_MAPPINGS = {
         "svg": "Grenadier Battlement",
         "name": "Grenadier Battlement",
     },
+    "Maelstrom": {
+        "wiki": "TD-110 Maelstrom",
+        "svg": "TD-110 Maelstrom",
+        "name": "TD-110 Maelstrom",
+    },
     # =========================================================================
     # HANGAR
     # =========================================================================
@@ -284,6 +299,11 @@ STRATAGEM_MAPPINGS = {
         "wiki": "Eagle Napalm Airstrike",
         "svg": "Eagle Napalm Airstrike",
         "name": "Eagle Napalm Airstrike",
+    },
+    "EagleGasAirstrike": {
+        "wiki": "Eagle Gas Airstrike",
+        "svg": "Eagle Gas Strike",
+        "name": "Eagle Gas Airstrike",
     },
     "JumpPack": {"wiki": "LIFT-850 Jump Pack", "svg": "Jump Pack", "name": "Jump Pack"},
     "EagleSmokeStrike": {
@@ -583,6 +603,19 @@ STRATAGEM_MAPPINGS = {
         "wiki": "40-K Meltagun",
         "svg": "40-K Meltagun",
         "name": "40-K Meltagun",
+    },
+    # =========================================================================
+    # SCOPE OF AUTHORITY
+    # =========================================================================
+    "Apex": {
+        "wiki": "AMW-20 Apex",
+        "svg": "AMW-20 Apex",
+        "name": "AMW-20 Apex",
+    },
+    "Nova": {
+        "wiki": "LAS-44 Nova",
+        "svg": "LAS-44 Nova",
+        "name": "LAS-44 Nova",
     },
 }
 
