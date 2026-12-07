@@ -33,6 +33,14 @@
     "UP",
     "UP"
   ],
+  "Apex": [
+    "DOWN",
+    "LEFT",
+    "LEFT",
+    "UP",
+    "DOWN",
+    "LEFT"
+  ],
   "AquiferDrill": [
     "LEFT",
     "LEFT",
@@ -174,6 +182,14 @@
     "UP",
     "UP"
   ],
+  "E711ExtractionDrill": [
+    "DOWN",
+    "DOWN",
+    "LEFT",
+    "LEFT",
+    "DOWN",
+    "DOWN"
+  ],
   "EMSMortarSentry": [
     "DOWN",
     "UP",
@@ -205,6 +221,12 @@
     "RIGHT",
     "DOWN",
     "DOWN",
+    "RIGHT"
+  ],
+  "EagleGasAirstrike": [
+    "UP",
+    "RIGHT",
+    "LEFT",
     "RIGHT"
   ],
   "EagleNapalmAirstrike": [
@@ -494,6 +516,17 @@
     "RIGHT",
     "UP"
   ],
+  "Maelstrom": [
+    "LEFT",
+    "DOWN",
+    "RIGHT",
+    "DOWN",
+    "LEFT",
+    "DOWN",
+    "UP",
+    "LEFT",
+    "RIGHT"
+  ],
   "Maxigun": [
     "DOWN",
     "LEFT",
@@ -515,6 +548,13 @@
     "UP",
     "RIGHT",
     "RIGHT",
+    "DOWN"
+  ],
+  "Nova": [
+    "DOWN",
+    "LEFT",
+    "RIGHT",
+    "DOWN",
     "DOWN"
   ],
   "OneTrueFlag": [
@@ -613,6 +653,15 @@
     "UP",
     "LEFT",
     "DOWN",
+    "DOWN"
+  ],
+  "PortableCommsRelay": [
+    "UP",
+    "UP",
+    "DOWN",
+    "DOWN",
+    "LEFT",
+    "LEFT",
     "DOWN"
   ],
   "ProspectingDrill": [
