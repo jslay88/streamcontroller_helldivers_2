@@ -1,6 +1,6 @@
 import json
 import os
-from time import sleep
+from threading import Lock
 
 from src.backend.PluginManager.ActionHolder import ActionHolder
 from src.backend.PluginManager.PluginBase import PluginBase
@@ -18,6 +18,7 @@ from .key_mapping import (
     get_direction_key as resolve_direction_key,
     normalize_direction_key_layout,
 )
+from .stratagem_execution import execute_stratagem
 
 
 log.debug("Init HELLDIVERS 2")
@@ -191,63 +192,13 @@ class CustomStratagemButton(KeyAction):
         self.show()
 
     def on_key_down(self, data=None):
-        if self.plugin_base.ui is None:
-            log.error("UInput not initialized! Check /dev/uinput permissions.")
-            log.error("Try: sudo usermod -aG input $USER (then logout/login)")
-            return
-        
-        sequence = self.get_sequence()
-        if not sequence:
-            log.warning(f"No sequence configured for custom stratagem '{self.get_custom_name()}'!")
-            return
-        
-        if self.plugin_base.executing:
-            log.debug("Currently executing other stratagem! Aborting!")
-            return
-        
-        self.plugin_base.executing = True
-        modifier_pressed = False
-        
-        # Get settings
-        key_delay = self.plugin_base.get_key_delay()
-        modifier_key = self.plugin_base.get_modifier_key()
-        hold_modifier = self.plugin_base.get_hold_modifier()
-        
         try:
-            log.info(f"Execute Custom Stratagem: {self.get_custom_name()}: {sequence}")
-            
-            if not self.plugin_base.hero_mode:
-                log.debug(f"Not in Hero mode - pressing {modifier_key}")
-                modifier_code = ecodes.ecodes.get(modifier_key, ecodes.KEY_LEFTCTRL)
-                self.plugin_base.ui.write(ecodes.EV_KEY, modifier_code, 1)
-                self.plugin_base.ui.syn()
-                sleep(key_delay)
-                modifier_pressed = True
-                
-                # If not holding, release modifier before sequence
-                if not hold_modifier:
-                    self.plugin_base.ui.write(ecodes.EV_KEY, modifier_code, 0)
-                    self.plugin_base.ui.syn()
-                    sleep(key_delay)
-            
-            for key in sequence:
-                key_code = ecodes.ecodes[self.plugin_base.get_direction_key(key)]
-                self.plugin_base.ui.write(ecodes.EV_KEY, key_code, 1)
-                self.plugin_base.ui.syn()
-                sleep(key_delay)
-                self.plugin_base.ui.write(ecodes.EV_KEY, key_code, 0)
-                self.plugin_base.ui.syn()
-                sleep(key_delay)
-        except Exception as e:
-            log.error(f"Error executing custom stratagem: {e}")
-        finally:
-            # Release modifier if we were holding it
-            if modifier_pressed and hold_modifier and not self.plugin_base.hero_mode:
-                modifier_code = ecodes.ecodes.get(modifier_key, ecodes.KEY_LEFTCTRL)
-                self.plugin_base.ui.write(ecodes.EV_KEY, modifier_code, 0)
-                self.plugin_base.ui.syn()
-                sleep(key_delay)
-            self.plugin_base.executing = False
+            sequence = self.get_sequence()
+            name = self.get_custom_name()
+        except Exception:
+            log.exception("Error reading custom stratagem settings")
+            return
+        execute_stratagem(self.plugin_base, name, sequence)
 
     def on_key_up(self, data=None):
         pass
@@ -383,62 +334,7 @@ class StratagemButton(KeyAction):
         self.show()
 
     def on_key_down(self, data=None):
-        if self.plugin_base.ui is None:
-            log.error("UInput not initialized! Check /dev/uinput permissions.")
-            log.error("Try: sudo usermod -aG input $USER (then logout/login)")
-            return
-        
-        if not self.stratagem:
-            log.error(f"No sequence for stratagem '{self.stratagem_key}'!")
-            return
-        
-        if self.plugin_base.executing:
-            log.debug("Currently executing other stratagem! Aborting!")
-            return
-        
-        self.plugin_base.executing = True
-        modifier_pressed = False
-        
-        # Get settings
-        key_delay = self.plugin_base.get_key_delay()
-        modifier_key = self.plugin_base.get_modifier_key()
-        hold_modifier = self.plugin_base.get_hold_modifier()
-        
-        try:
-            log.info(f"Execute Stratagem: {self.stratagem_key}: {self.stratagem}")
-            
-            if not self.plugin_base.hero_mode:
-                log.debug(f"Not in Hero mode - pressing {modifier_key}")
-                modifier_code = ecodes.ecodes.get(modifier_key, ecodes.KEY_LEFTCTRL)
-                self.plugin_base.ui.write(ecodes.EV_KEY, modifier_code, 1)
-                self.plugin_base.ui.syn()
-                sleep(key_delay)
-                modifier_pressed = True
-                
-                # If not holding, release modifier before sequence
-                if not hold_modifier:
-                    self.plugin_base.ui.write(ecodes.EV_KEY, modifier_code, 0)
-                    self.plugin_base.ui.syn()
-                    sleep(key_delay)
-            
-            for key in self.stratagem:
-                key_code = ecodes.ecodes[self.plugin_base.get_direction_key(key)]
-                self.plugin_base.ui.write(ecodes.EV_KEY, key_code, 1)
-                self.plugin_base.ui.syn()
-                sleep(key_delay)
-                self.plugin_base.ui.write(ecodes.EV_KEY, key_code, 0)
-                self.plugin_base.ui.syn()
-                sleep(key_delay)
-        except Exception as e:
-            log.error(f"Error executing stratagem: {e}")
-        finally:
-            # Release modifier if we were holding it
-            if modifier_pressed and hold_modifier and not self.plugin_base.hero_mode:
-                modifier_code = ecodes.ecodes.get(modifier_key, ecodes.KEY_LEFTCTRL)
-                self.plugin_base.ui.write(ecodes.EV_KEY, modifier_code, 0)
-                self.plugin_base.ui.syn()
-                sleep(key_delay)
-            self.plugin_base.executing = False
+        execute_stratagem(self.plugin_base, self.stratagem_key, self.stratagem)
 
     def on_key_up(self, data=None):
         pass
@@ -465,6 +361,7 @@ class HellDiversPlugin(PluginBase):
 
         self.hero_mode = False
 
+        self.input_lock = Lock()
         self.executing = False
 
         for stratagem in self.stratagems:
